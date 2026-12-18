@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+
+{% block title %}Thanh toán - Ánh Dương{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <h3 class="mb-4"><i class="bi bi-credit-card me-2 text-gold"></i>Thanh toán</h3>
+    <form action="{% url 'orders:place_order' %}" method="post">
+        {% csrf_token %}
+        <div class="row g-4">
+            <!-- Thông tin giao hàng -->
+            <div class="col-lg-7">
+                <div class="card border-0 shadow-sm p-4 mb-4">
+                    <h5 class="mb-3 fw-bold">Thông tin giao hàng</h5>
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label small fw-600">Người nhận <span class="text-danger">*</span></label>
+                            <input type="text" name="recipient_name" class="form-control" maxlength="100" required
+                                value="{{ form.recipient_name.value|default_if_none:'' }}">
+                            {% for error in form.recipient_name.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-600">Số điện thoại <span class="text-danger">*</span></label>
+                            <input type="tel" name="recipient_phone" class="form-control" maxlength="15" required
+                                value="{{ form.recipient_phone.value|default_if_none:'' }}">
+                            {% for error in form.recipient_phone.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-600">Địa chỉ giao hàng <span class="text-danger">*</span></label>
+                            <textarea name="shipping_address" class="form-control" rows="3" maxlength="500" required
+                                placeholder="Số nhà, tên đường, Phường/Xã, Quận/Huyện, Tỉnh/TP">{{ form.shipping_address.value|default_if_none:'' }}</textarea>
+                            {% for error in form.shipping_address.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-600">Ghi chú đơn hàng</label>
+                            <textarea name="note" class="form-control" rows="2" placeholder="Ghi chú thêm (tùy chọn)">{{ form.note.value|default_if_none:'' }}</textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Phương thức thanh toán -->
+                <div class="card border-0 shadow-sm p-4">
+                    <h5 class="mb-3 fw-bold">Phương thức thanh toán</h5>
+                    <div class="d-flex flex-column gap-2">
+                        <label class="payment-option border rounded-3 p-3 d-flex align-items-center gap-3 cursor-pointer">
+                            <input type="radio" name="payment_method" value="cod"
+                                {% if form.payment_method.value == 'cod' %}checked{% endif %} class="form-check-input mt-0">
+                            <i class="bi bi-cash-coin fs-4 text-success"></i>
+                            <div>
+                                <strong class="d-block">Thanh toán khi nhận hàng (COD)</strong>
+                                <small class="text-muted">Trả tiền mặt khi nhận hàng</small>
+                            </div>
+                        </label>
+                        <label class="payment-option border rounded-3 p-3 d-flex align-items-center gap-3 cursor-pointer">
+                            <input type="radio" name="payment_method" value="bank_transfer"
+                                {% if form.payment_method.value == 'bank_transfer' %}checked{% endif %} class="form-check-input mt-0">
+                            <i class="bi bi-bank fs-4 text-primary"></i>
+                            <div>
+                                <strong class="d-block">Chuyển khoản ngân hàng</strong>
+                                <small class="text-muted">Xác nhận chuyển khoản thủ công sau khi đặt hàng</small>
+                            </div>
+                        </label>
+                    </div>
+                    {% for error in form.payment_method.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                </div>
+            </div>
+
+            <!-- Tóm tắt đơn hàng -->
+            <div class="col-lg-5">
+                <div class="card border-0 shadow-sm p-4 sticky-top" style="top:90px;">
+                    <h5 class="mb-3 fw-bold">Đơn hàng của bạn</h5>
+                    {% for item in items %}
+                    <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge bg-secondary">{{ item.quantity }}</span>
+                            <span class="small">{{ item.product.name }}{% if item.variant %} (Size {{ item.variant.size }}){% endif %}</span>
+                        </div>
+                        <span class="small fw-600">{{ item.subtotal|floatformat:0 }}đ</span>
+                    </div>
+                    {% endfor %}
+                    <div class="d-flex justify-content-between mt-3 mb-1">
+                        <span class="text-muted">Tạm tính</span>
+                        <span>{{ subtotal|floatformat:0 }}đ</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="text-muted">Phí vận chuyển</span>
+                        <span>{{ shipping_fee|floatformat:0 }}đ</span>
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between mb-4">
+                        <strong>Tổng cộng</strong>
+                        <strong class="price-sale fs-5">{{ total_amount|floatformat:0 }}đ</strong>
+                    </div>
+                    <button type="submit" class="btn btn-gold w-100 py-2 fs-6">
+                        <i class="bi bi-check-circle me-2"></i>Đặt hàng ngay
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .text-gold{color:#c9a84c}.fw-600{font-weight:600}
+    .payment-option { cursor: pointer; transition: border-color 0.2s; }
+    .payment-option:has(input:checked) { border-color: #c9a84c !important; background: #fffdf0; }
+</style>
+{% endblock %}

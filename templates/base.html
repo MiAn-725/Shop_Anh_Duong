@@ -1,0 +1,406 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Tiệm Vàng Ánh Dương{% endblock %}</title>
+
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Lora:wght@500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --gold: #c9a84c;
+            --gold-dark: #a07830;
+            --gold-light: #f0d080;
+            --dark: #1a1a2e;
+            --text: #333;
+        }
+
+        body {
+            font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+            color: var(--text);
+            background: #fafafa;
+        }
+
+        h1, h2, h3, .brand-font {
+            font-family: 'Lora', Georgia, serif;
+            font-variant-numeric: lining-nums;
+        }
+
+        /* ===== NAVBAR ===== */
+        .navbar {
+            background: var(--dark) !important;
+            padding: 12px 0;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+
+        .navbar-brand {
+            font-family: 'Lora', Georgia, serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--gold) !important;
+            letter-spacing: 1px;
+        }
+
+        .navbar-nav .nav-link {
+            color: rgba(255,255,255,0.85) !important;
+            font-weight: 500;
+            padding: 8px 14px !important;
+            transition: color 0.3s;
+        }
+
+        .navbar-nav .nav-link:hover {
+            color: var(--gold) !important;
+        }
+
+        .nav-search input {
+            border-radius: 20px 0 0 20px;
+            border: none;
+            padding: 8px 16px;
+            outline: none;
+        }
+
+        .nav-search button {
+            border-radius: 0 20px 20px 0;
+            background: var(--gold);
+            border: none;
+            color: white;
+            padding: 8px 14px;
+        }
+
+        .cart-badge {
+            background: var(--gold);
+            color: white;
+            border-radius: 50%;
+            font-size: 0.65rem;
+            padding: 2px 5px;
+            position: absolute;
+            top: -6px;
+            right: -8px;
+        }
+
+        /* ===== BUTTONS ===== */
+        .btn-gold {
+            background: var(--gold);
+            color: white;
+            border: none;
+            font-weight: 600;
+            transition: background 0.3s;
+        }
+
+        .btn-gold:hover {
+            background: var(--gold-dark);
+            color: white;
+        }
+
+        .btn-outline-gold {
+            border: 2px solid var(--gold);
+            color: var(--gold);
+            background: transparent;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .btn-outline-gold:hover {
+            background: var(--gold);
+            color: white;
+        }
+
+        /* ===== PRODUCT CARD ===== */
+        .product-card {
+            border: none;
+            border-radius: 12px;
+            overflow: hidden;
+            transition: transform 0.3s, box-shadow 0.3s;
+            background: white;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+        }
+
+        .product-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 12px 30px rgba(0,0,0,0.15);
+        }
+
+        .product-card img {
+            width: 100%;
+            height: 220px;
+            object-fit: cover;
+            transition: transform 0.5s;
+        }
+
+        .product-card:hover img {
+            transform: scale(1.05);
+        }
+
+        .product-card .img-wrapper {
+            overflow: hidden;
+            position: relative;
+        }
+
+        .badge-sale {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: #e74c3c;
+            color: white;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+
+        .badge-new {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: var(--gold);
+            color: white;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+
+        .price-sale {
+            color: #e74c3c;
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        .price-original {
+            text-decoration: line-through;
+            color: #999;
+            font-size: 0.85rem;
+        }
+
+        .price-normal {
+            color: var(--gold-dark);
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        /* ===== SECTION TITLES ===== */
+        .section-title {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .section-title h2 {
+            font-size: 2rem;
+            color: var(--dark);
+            position: relative;
+            display: inline-block;
+            padding-bottom: 12px;
+        }
+
+        .section-title h2::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 3px;
+            background: var(--gold);
+            border-radius: 2px;
+        }
+
+        /* ===== FOOTER ===== */
+        footer {
+            background: var(--dark);
+            color: rgba(255,255,255,0.8);
+            padding: 50px 0 20px;
+            margin-top: 80px;
+        }
+
+        footer h5 {
+            color: var(--gold);
+            font-family: 'Lora', Georgia, serif;
+            margin-bottom: 16px;
+        }
+
+        footer a {
+            color: rgba(255,255,255,0.7);
+            text-decoration: none;
+            transition: color 0.3s;
+            display: block;
+            margin-bottom: 6px;
+        }
+
+        footer a:hover {
+            color: var(--gold);
+        }
+
+        .footer-bottom {
+            border-top: 1px solid rgba(255,255,255,0.1);
+            padding-top: 20px;
+            margin-top: 30px;
+            text-align: center;
+            font-size: 0.85rem;
+            color: rgba(255,255,255,0.5);
+        }
+
+        /* ===== ALERTS ===== */
+        .messages-container {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            z-index: 9999;
+            min-width: 300px;
+        }
+
+        /* ===== BREADCRUMB ===== */
+        .breadcrumb-area {
+            background: linear-gradient(135deg, var(--dark), #2d2d44);
+            padding: 15px 0;
+        }
+
+        .breadcrumb-item a { color: var(--gold); }
+        .breadcrumb-item.active { color: rgba(255,255,255,0.7); }
+        .breadcrumb-item + .breadcrumb-item::before { color: rgba(255,255,255,0.4); }
+    </style>
+
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+<!-- ===== NAVBAR ===== -->
+<nav class="navbar navbar-expand-lg sticky-top">
+    <div class="container">
+        <a class="navbar-brand" href="{% url 'products:home' %}">
+            <i class="bi bi-gem me-2"></i>Ánh Dương
+        </a>
+
+        <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+            <i class="bi bi-list text-white fs-4"></i>
+        </button>
+
+        <div class="collapse navbar-collapse" id="navMenu">
+            <!-- Search -->
+            <form class="d-flex nav-search mx-auto my-2 my-lg-0" action="{% url 'products:search' %}" method="get">
+                <input type="text" name="q" placeholder="Tìm trang sức..." value="{{ request.GET.q }}" style="width: 280px;">
+                <button type="submit"><i class="bi bi-search"></i></button>
+            </form>
+
+            <!-- Nav links -->
+            <ul class="navbar-nav ms-auto align-items-center">
+                <li class="nav-item"><a class="nav-link" href="{% url 'products:home' %}">Trang chủ</a></li>
+                <li class="nav-item"><a class="nav-link" href="{% url 'products:product_list' %}">Sản phẩm</a></li>
+
+                <!-- Giỏ hàng -->
+                <li class="nav-item me-2">
+                    <a class="nav-link position-relative" href="{% url 'cart:cart_detail' %}">
+                        <i class="bi bi-bag fs-5"></i>
+                        {% if request.user.is_authenticated %}
+                            {% with request.user.cart.total_items as count %}
+                                {% if count %}<span class="cart-badge">{{ count }}</span>{% endif %}
+                            {% endwith %}
+                        {% endif %}
+                    </a>
+                </li>
+
+                <!-- User menu -->
+                {% if request.user.is_authenticated %}
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
+                        <i class="bi bi-person-circle me-1"></i>{{ request.user.first_name|default:request.user.username }}
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="{% url 'accounts:profile' %}"><i class="bi bi-person me-2"></i>Hồ sơ</a></li>
+                        <li><a class="dropdown-item" href="{% url 'accounts:my_orders' %}"><i class="bi bi-box-seam me-2"></i>Đơn hàng</a></li>
+                        {% if request.user.is_staff %}
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="/admin/"><i class="bi bi-gear me-2"></i>Quản trị</a></li>
+                        {% endif %}
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item text-danger" href="{% url 'accounts:logout' %}"><i class="bi bi-box-arrow-right me-2"></i>Đăng xuất</a></li>
+                    </ul>
+                </li>
+                {% else %}
+                <li class="nav-item"><a class="nav-link" href="{% url 'accounts:login' %}"><i class="bi bi-person me-1"></i>Đăng nhập</a></li>
+                <li class="nav-item"><a class="btn btn-gold btn-sm ms-2 px-3" href="{% url 'accounts:register' %}">Đăng ký</a></li>
+                {% endif %}
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<!-- ===== MESSAGES ===== -->
+{% if messages %}
+<div class="messages-container">
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show shadow" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- ===== CONTENT ===== -->
+{% block content %}{% endblock %}
+
+<!-- ===== FOOTER ===== -->
+<footer>
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-4 mb-4">
+                <h5><i class="bi bi-gem me-2"></i>Tiệm Vàng Ánh Dương</h5>
+                <p class="text-white-50">Chuyên cung cấp trang sức vàng, bạc, đá quý chính hãng. Cam kết chất lượng, giá cả minh bạch.</p>
+                <div class="d-flex gap-3 mt-3">
+                    <a href="#" class="text-gold fs-5"><i class="bi bi-facebook"></i></a>
+                    <a href="#" class="text-gold fs-5"><i class="bi bi-instagram"></i></a>
+                    <a href="#" class="text-gold fs-5"><i class="bi bi-tiktok"></i></a>
+                </div>
+            </div>
+            <div class="col-lg-2 col-6 mb-4">
+                <h5>Sản phẩm</h5>
+                <a href="#">Nhẫn</a>
+                <a href="#">Dây chuyền</a>
+                <a href="#">Vòng tay</a>
+                <a href="#">Bông tai</a>
+                <a href="#">Lắc chân</a>
+            </div>
+            <div class="col-lg-3 col-6 mb-4">
+                <h5>Hỗ trợ</h5>
+                <a href="#">Chính sách đổi trả</a>
+                <a href="#">Bảo hành trang sức</a>
+                <a href="#">Hướng dẫn chọn size</a>
+                <a href="#">Câu hỏi thường gặp</a>
+            </div>
+            <div class="col-lg-3 mb-4">
+                <h5>Liên hệ</h5>
+                <p class="text-white-50 small mb-1"><i class="bi bi-geo-alt me-2"></i> 498 Nguyễn Trãi, Thanh Xuân, Hà Nội</p>
+                <p class="text-white-50 small mb-1"><i class="bi bi-telephone me-2"></i>0899 519 536</p>
+                <p class="text-white-50 small mb-1"><i class="bi bi-envelope me-2"></i>contact@anhduong.vn</p>
+                <p class="text-white-50 small"><i class="bi bi-clock me-2"></i>8:00 - 20:00 (T2 - CN)</p>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            &copy; 2026 Tiệm Vàng Ánh Dương. All rights reserved.
+        </div>
+    </div>
+</footer>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- Auto-dismiss alerts -->
+<script>
+    setTimeout(() => {
+        document.querySelectorAll('.messages-container .alert').forEach(el => {
+            let bsAlert = bootstrap.Alert.getOrCreateInstance(el);
+            bsAlert.close();
+        });
+    }, 4000);
+</script>
+
+{% block extra_js %}{% endblock %}
+</body>
+</html>

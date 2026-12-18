@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+
+{% block title %}Đặt hàng thành công - Ánh Dương{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-7 text-center">
+            <div class="card border-0 shadow-sm p-5">
+                <i class="bi bi-check-circle-fill display-1 text-success mb-4"></i>
+                <h2 class="fw-bold mb-2">Đặt hàng thành công!</h2>
+                <p class="text-muted mb-1">Cảm ơn bạn đã mua sắm tại Tiệm Vàng Ánh Dương.</p>
+                <p class="mb-4">Mã đơn hàng của bạn: <strong class="text-gold fs-5">{{ order.order_code }}</strong></p>
+
+                <div class="bg-light rounded-3 p-4 text-start mb-4">
+                    <div class="row g-2">
+                        <div class="col-5 text-muted small">Người nhận:</div>
+                        <div class="col-7 small fw-600">{{ order.recipient_name }}</div>
+                        <div class="col-5 text-muted small">Điện thoại:</div>
+                        <div class="col-7 small">{{ order.recipient_phone }}</div>
+                        <div class="col-5 text-muted small">Địa chỉ:</div>
+                        <div class="col-7 small">{{ order.shipping_address }}</div>
+                        <div class="col-5 text-muted small">Thanh toán:</div>
+                        <div class="col-7 small">{{ order.get_payment_method_display }}</div>
+                        <div class="col-5 text-muted small">Tổng tiền:</div>
+                        <div class="col-7 small fw-bold price-sale">{{ order.total_amount|floatformat:0 }}đ</div>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-3 justify-content-center">
+                    <a href="{% url 'accounts:my_orders' %}" class="btn btn-gold px-4">
+                        <i class="bi bi-box-seam me-2"></i>Xem đơn hàng
+                    </a>
+                    <a href="{% url 'products:home' %}" class="btn btn-outline-secondary px-4">
+                        <i class="bi bi-house me-2"></i>Về trang chủ
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>.text-gold{color:#c9a84c}.fw-600{font-weight:600}</style>
+{% endblock %}

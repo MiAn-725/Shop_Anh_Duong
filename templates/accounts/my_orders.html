@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+
+{% block title %}Đơn hàng của tôi - Ánh Dương{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <h3 class="mb-4"><i class="bi bi-box-seam me-2 text-gold"></i>Đơn hàng của tôi</h3>
+    {% if orders %}
+    <div class="card border-0 shadow-sm">
+        {% for order in orders %}
+        <div class="card-body border-bottom p-4">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                <div>
+                    <strong class="text-gold">{{ order.order_code }}</strong>
+                    <span class="text-muted small ms-2">{{ order.created_at|date:"d/m/Y H:i" }}</span>
+                </div>
+                <div class="d-flex gap-2 flex-wrap">
+                    {% if order.status == 'pending' %}<span class="badge bg-warning text-dark">Chờ xác nhận</span>
+                    {% elif order.status == 'confirmed' %}<span class="badge bg-info">Đã xác nhận</span>
+                    {% elif order.status == 'shipping' %}<span class="badge bg-primary">Đang giao</span>
+                    {% elif order.status == 'delivered' %}<span class="badge bg-success">Đã giao</span>
+                    {% elif order.status == 'cancelled' %}<span class="badge bg-danger">Đã hủy</span>
+                    {% else %}<span class="badge bg-secondary">{{ order.get_status_display }}</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="mt-2 text-muted small">
+                {{ order.items.count }} sản phẩm &bull; Tổng: <strong class="price-sale">{{ order.total_amount|floatformat:0 }}đ</strong>
+            </div>
+            <a href="{% url 'orders:order_detail' order.order_code %}" class="btn btn-outline-gold btn-sm mt-2">
+                Xem chi tiết
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+        <i class="bi bi-box display-1 text-muted opacity-25 d-block mb-3"></i>
+        <p class="text-muted">Bạn chưa có đơn hàng nào.</p>
+        <a href="{% url 'products:product_list' %}" class="btn btn-gold">Mua sắm ngay</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .text-gold{color:#c9a84c}
+    .btn-outline-gold{border:2px solid #c9a84c;color:#c9a84c}
+    .btn-outline-gold:hover{background:#c9a84c;color:white}
+</style>
+{% endblock %}

@@ -1,0 +1,22 @@
+# Python
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Local configuration and databases
+.env
+.env.*
+!.env.example
+*.sqlite3
+
+# Django-generated files
+staticfiles/
+*.log
+
+# Editor and operating-system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

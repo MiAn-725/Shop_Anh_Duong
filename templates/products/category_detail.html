@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ category.name }} - Ánh Dương{% endblock %}
+
+{% block content %}
+<div class="breadcrumb-area">
+    <div class="container">
+        <nav><ol class="breadcrumb mb-0">
+            <li class="breadcrumb-item"><a href="{% url 'products:home' %}">Trang chủ</a></li>
+            <li class="breadcrumb-item active">{{ category.name }}</li>
+        </ol></nav>
+    </div>
+</div>
+<div class="container py-5">
+    <div class="section-title">
+        <h2>{{ category.name }}</h2>
+        {% if category.description %}<p class="text-muted">{{ category.description }}</p>{% endif %}
+    </div>
+    <div class="row g-4">
+        {% for product in products %}
+        {% include 'includes/product_card.html' with product=product %}
+        {% empty %}
+        <div class="col-12 text-center py-5">
+            <p class="text-muted">Danh mục này chưa có sản phẩm nào.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+
+{% block title %}Tất cả sản phẩm - Ánh Dương{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb -->
+<div class="breadcrumb-area">
+    <div class="container">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item"><a href="{% url 'products:home' %}">Trang chủ</a></li>
+                <li class="breadcrumb-item active">Sản phẩm</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="container py-5">
+    <div class="row g-4">
+        <!-- Sidebar lọc -->
+        <div class="col-lg-3">
+            <div class="card border-0 shadow-sm p-3">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-bold mb-0"><i class="bi bi-funnel me-2 text-gold"></i>Bộ lọc</h6>
+                    {% if has_active_filters %}
+                    <a href="{% url 'products:product_list' %}" class="btn btn-sm btn-link p-0 text-danger text-decoration-none small">
+                        <i class="bi bi-arrow-counterclockwise"></i> Xóa lọc
+                    </a>
+                    {% endif %}
+                </div>
+                <form method="get">
+                    <!-- Danh mục -->
+                    <div class="mb-3 pb-2 border-bottom">
+                        <label class="form-label fw-600 small">Danh mục</label>
+                        {% for cat in categories %}
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="category" id="cat_{{ cat.id }}"
+                                value="{{ cat.slug }}" {% if selected_category.slug == cat.slug %}checked{% endif %}
+                                onchange="this.form.submit()">
+                            <label class="form-check-label small" for="cat_{{ cat.id }}">{{ cat.name }}</label>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <!-- Chất liệu -->
+                    {% if materials %}
+                    <div class="mb-3 pb-2 border-bottom">
+                        <label class="form-label fw-600 small">Chất liệu</label>
+                        {% for mat in materials %}
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="material" id="mat_{{ mat.id }}"
+                                value="{{ mat.id }}" {% if mat.id in selected_materials %}checked{% endif %}
+                                onchange="this.form.submit()">
+                            <label class="form-check-label small" for="mat_{{ mat.id }}">{{ mat.name }}</label>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <!-- Kích cỡ -->
+                    {% if available_sizes %}
+                    <div class="mb-3 pb-2 border-bottom">
+                        <label class="form-label fw-600 small d-block">Kích cỡ</label>
+                        <div class="d-flex flex-wrap gap-1">
+                            {% for sz in available_sizes %}
+                            <input type="checkbox" class="btn-check" name="size" id="size_{{ forloop.counter }}"
+                                value="{{ sz }}" {% if sz in selected_sizes %}checked{% endif %}
+                                onchange="this.form.submit()">
+                            <label class="btn btn-outline-secondary btn-sm px-2 py-1 size-pill" for="size_{{ forloop.counter }}">{{ sz }}</label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Tình trạng -->
+                    <div class="mb-3 pb-2 border-bottom">
+                        <label class="form-label fw-600 small">Tình trạng</label>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="on_sale" id="filter_on_sale"
+                                value="1" {% if on_sale %}checked{% endif %}
+                                onchange="this.form.submit()">
+                            <label class="form-check-label small" for="filter_on_sale">
+                                <span class="text-danger fw-600">Đang khuyến mãi</span>
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="in_stock" id="filter_in_stock"
+                                value="1" {% if in_stock %}checked{% endif %}
+                                onchange="this.form.submit()">
+                            <label class="form-check-label small" for="filter_in_stock">Còn hàng</label>
+                        </div>
+                    </div>
+
+                    <!-- Khoảng giá -->
+                    <div class="mb-3">
+                        <label class="form-label fw-600 small">Khoảng giá (VNĐ)</label>
+                        <input type="number" name="min_price" class="form-control form-control-sm mb-2"
+                            placeholder="Giá tối thiểu" value="{{ min_price }}">
+                        <input type="number" name="max_price" class="form-control form-control-sm"
+                            placeholder="Giá tối đa" value="{{ max_price }}">
+                    </div>
+
+                    <!-- Sắp xếp -->
+                    <div class="mb-3">
+                        <label class="form-label fw-600 small">Sắp xếp</label>
+                        <select name="sort" class="form-select form-select-sm" onchange="this.form.submit()">
+                            <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Mới nhất</option>
+                            <option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>Giá tăng dần</option>
+                            <option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>Giá giảm dần</option>
+                            <option value="name" {% if sort == 'name' %}selected{% endif %}>Tên A-Z</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="btn btn-gold w-100 btn-sm">Áp dụng</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Danh sách sản phẩm -->
+        <div class="col-lg-9">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="mb-0">
+                    {% if selected_category %}{{ selected_category.name }}{% else %}Tất cả sản phẩm{% endif %}
+                    <span class="text-muted small fw-normal">({{ products|length }} sản phẩm)</span>
+                </h5>
+            </div>
+            <div class="row g-3">
+                {% for product in products %}
+                {% include 'includes/product_card.html' with product=product %}
+                {% empty %}
+                <div class="col-12 text-center py-5">
+                    <i class="bi bi-search display-4 text-muted d-block mb-3"></i>
+                    <p class="text-muted">Không tìm thấy sản phẩm phù hợp.</p>
+                    <a href="{% url 'products:product_list' %}" class="btn btn-outline-gold">Xem tất cả</a>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .text-gold { color: #c9a84c; }
+    .fw-600 { font-weight: 600; }
+    .size-pill { font-size: 0.78rem; min-width: 36px; }
+    .btn-check:checked + .size-pill {
+        background-color: #c9a84c;
+        border-color: #c9a84c;
+        color: #fff;
+    }
+</style>
+{% endblock %}
