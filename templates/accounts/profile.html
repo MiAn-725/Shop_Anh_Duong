@@ -20,6 +20,9 @@
                 <a href="{% url 'accounts:edit_profile' %}" class="btn btn-outline-gold w-100 mt-2">
                     <i class="bi bi-pencil me-2"></i>Chỉnh sửa hồ sơ
                 </a>
+                <a href="{% url 'accounts:address_list' %}" class="btn btn-outline-gold w-100 mt-2">
+                    <i class="bi bi-geo-alt me-2"></i>Sổ địa chỉ ({{ addresses.count }})
+                </a>
                 <a href="{% url 'accounts:my_orders' %}" class="btn btn-gold w-100 mt-2">
                     <i class="bi bi-box-seam me-2"></i>Đơn hàng của tôi
                 </a>

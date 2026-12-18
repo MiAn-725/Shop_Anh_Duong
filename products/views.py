@@ -1,10 +1,22 @@
-from django.shortcuts import render, get_object_or_404
-from django.db.models import Q, Avg, F
-from django.db.models.functions import Coalesce
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
+from django.db.models import Avg, F, Q
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
+from django.views.decorators.http import require_POST
+
 from inventory.models import Inventory
+from orders.models import OrderItem
 from promotions.models import Banner
-from .models import Product, Category, Material, ProductVariant
+from .models import Category, Material, Product, ProductReview, ProductVariant
+
+
+from django.db.models.functions import Coalesce
+
+
+PRODUCTS_PER_PAGE = 12
 
 
 def home(request):
@@ -129,8 +141,12 @@ def product_list(request):
         max_price,
     ])
 
+    paginator = Paginator(products, PRODUCTS_PER_PAGE)
+    page_obj = paginator.get_page(request.GET.get('page'))
+
     context = {
-        'products': products,
+        'products': page_obj,
+        'page_obj': page_obj,
         'categories': categories,
         'materials': materials,
         'available_sizes': available_sizes,
@@ -153,6 +169,11 @@ def product_detail(request, slug):
     images = product.images.all()
     reviews = product.reviews.select_related('user').all()
     avg_rating = reviews.aggregate(avg=Avg('rating'))['avg']
+    user_review = (
+        reviews.filter(user=request.user).first()
+        if request.user.is_authenticated
+        else None
+    )
 
     # Sản phẩm liên quan (cùng danh mục)
     related_products = Product.objects.filter(
@@ -174,10 +195,47 @@ def product_detail(request, slug):
         'stock_tracked': has_variants or inventory is not None,
         'images': images,
         'reviews': reviews,
+        'user_review': user_review,
         'avg_rating': round(avg_rating, 1) if avg_rating else None,
         'related_products': related_products,
     }
     return render(request, 'products/product_detail.html', context)
+
+
+@login_required
+@require_POST
+def submit_review(request, slug):
+    """Khách hàng gửi hoặc cập nhật đánh giá sản phẩm."""
+    product = get_object_or_404(Product, slug=slug, status='active')
+    review_url = f"{reverse('products:product_detail', args=[product.slug])}#reviews"
+
+    try:
+        rating = int(request.POST.get('rating', 0))
+    except (TypeError, ValueError):
+        rating = 0
+
+    if rating < 1 or rating > 5:
+        messages.error(request, 'Vui lòng chọn số sao đánh giá từ 1 đến 5.')
+        return redirect(review_url)
+
+    comment = request.POST.get('comment', '').strip()
+    is_verified = OrderItem.objects.filter(
+        order__user=request.user,
+        order__status='delivered',
+        product=product,
+    ).exists()
+
+    ProductReview.objects.update_or_create(
+        product=product,
+        user=request.user,
+        defaults={
+            'rating': rating,
+            'comment': comment,
+            'is_verified_purchase': is_verified,
+        },
+    )
+    messages.success(request, 'Cảm ơn bạn đã gửi đánh giá sản phẩm!')
+    return redirect(review_url)
 
 
 def category_detail(request, slug):
@@ -209,9 +267,18 @@ def search(request):
             status='active'
         ).distinct().prefetch_related('images', 'variants')
 
+    paginator = Paginator(products, PRODUCTS_PER_PAGE)
+    page_obj = paginator.get_page(request.GET.get('page'))
+
     context = {
         'query': query,
-        'products': products,
-        'count': products.count(),
+        'products': page_obj,
+        'page_obj': page_obj,
+        'count': paginator.count,
     }
     return render(request, 'products/search.html', context)
+
+
+def support(request):
+    """Trang chính sách hỗ trợ và hướng dẫn chọn size."""
+    return render(request, 'products/support.html')

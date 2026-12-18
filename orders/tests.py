@@ -1,13 +1,17 @@
+from datetime import timedelta
+
 from django.contrib.auth.models import User
 from django.contrib.admin.sites import AdminSite
 from django.test import TestCase
 from django.test import RequestFactory
 from django.urls import reverse
+from django.utils import timezone
 
 from cart.models import Cart, CartItem
 from inventory.models import Inventory
 from orders.admin import OrderAdmin
 from products.models import Category, Product, ProductVariant
+from promotions.models import Coupon
 from .models import Order, OrderItem
 
 
@@ -186,3 +190,104 @@ class NonVariantInventoryOrderTests(TestCase):
 
         self.inventory.refresh_from_db()
         self.assertEqual(self.inventory.quantity, 2)
+
+
+class CouponAndCustomerCancelTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username='coupon-buyer', password='test-password')
+        self.client.force_login(self.user)
+        self.category = Category.objects.create(name='Lắc tay')
+        self.product = Product.objects.create(
+            name='Lắc tay vàng 18K',
+            sku='BRACELET-COUPON-001',
+            category=self.category,
+            price=1000000,
+        )
+        self.inventory = Inventory.objects.create(product=self.product, quantity=5)
+        cart = Cart.objects.create(user=self.user)
+        CartItem.objects.create(cart=cart, product=self.product, quantity=1)
+        now = timezone.now()
+        self.coupon = Coupon.objects.create(
+            code='GIAM10',
+            discount_type='percent',
+            discount_value=10,
+            min_order_amount=500000,
+            max_discount_amount=150000,
+            usage_limit=5,
+            start_date=now - timedelta(days=1),
+            end_date=now + timedelta(days=5),
+            is_active=True,
+        )
+
+    def test_place_order_applies_valid_coupon_and_free_shipping(self):
+        response = self.client.post(
+            reverse('orders:place_order'),
+            {
+                'recipient_name': 'Tran Thi B',
+                'recipient_phone': '0912345678',
+                'shipping_address': 'Ha Noi',
+                'payment_method': 'cod',
+                'coupon_code': 'giam10',
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        order = Order.objects.get()
+        self.assertEqual(order.coupon_code, 'GIAM10')
+        self.assertEqual(order.discount_amount, 100000)
+        self.assertEqual(order.shipping_fee, 0)
+        self.assertEqual(order.total_amount, 900000)
+        self.coupon.refresh_from_db()
+        self.assertEqual(self.coupon.used_count, 1)
+
+    def test_place_order_rejects_invalid_coupon(self):
+        response = self.client.post(
+            reverse('orders:place_order'),
+            {
+                'recipient_name': 'Tran Thi B',
+                'recipient_phone': '0912345678',
+                'shipping_address': 'Ha Noi',
+                'payment_method': 'cod',
+                'coupon_code': 'KHONGTONTAI',
+            },
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(Order.objects.exists())
+        self.assertContains(response, 'Mã giảm giá không tồn tại', status_code=400)
+
+    def test_customer_can_cancel_pending_order_and_restore_stock(self):
+        self.client.post(
+            reverse('orders:place_order'),
+            {
+                'recipient_name': 'Tran Thi B',
+                'recipient_phone': '0912345678',
+                'shipping_address': 'Ha Noi',
+                'payment_method': 'cod',
+            },
+        )
+        order = Order.objects.get()
+        self.inventory.refresh_from_db()
+        self.assertEqual(self.inventory.quantity, 4)
+
+        response = self.client.post(reverse('orders:cancel_order', args=[order.order_code]))
+        self.assertEqual(response.status_code, 302)
+        order.refresh_from_db()
+        self.inventory.refresh_from_db()
+        self.assertEqual(order.status, 'cancelled')
+        self.assertEqual(self.inventory.quantity, 5)
+
+    def test_customer_cannot_cancel_confirmed_order(self):
+        order = Order.objects.create(
+            order_code='DHCONFIRMED1',
+            user=self.user,
+            recipient_name='Tran Thi B',
+            recipient_phone='0912345678',
+            shipping_address='Ha Noi',
+            subtotal=1000000,
+            shipping_fee=0,
+            total_amount=1000000,
+            status='confirmed',
+        )
+        response = self.client.post(reverse('orders:cancel_order', args=[order.order_code]))
+        self.assertEqual(response.status_code, 302)
+        order.refresh_from_db()
+        self.assertEqual(order.status, 'confirmed')

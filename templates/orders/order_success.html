@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load price_filters %}
 
 {% block title %}Đặt hàng thành công - Ánh Dương{% endblock %}
 
@@ -22,8 +23,12 @@
                         <div class="col-7 small">{{ order.shipping_address }}</div>
                         <div class="col-5 text-muted small">Thanh toán:</div>
                         <div class="col-7 small">{{ order.get_payment_method_display }}</div>
+                        {% if order.discount_amount > 0 %}
+                        <div class="col-5 text-muted small">Giảm giá{% if order.coupon_code %} ({{ order.coupon_code }}){% endif %}:</div>
+                        <div class="col-7 small text-success">-{{ order.discount_amount|vnd }}đ</div>
+                        {% endif %}
                         <div class="col-5 text-muted small">Tổng tiền:</div>
-                        <div class="col-7 small fw-bold price-sale">{{ order.total_amount|floatformat:0 }}đ</div>
+                        <div class="col-7 small fw-bold price-sale">{{ order.total_amount|vnd }}đ</div>
                     </div>
                 </div>
 

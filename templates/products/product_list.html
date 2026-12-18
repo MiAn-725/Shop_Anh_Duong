@@ -121,7 +121,7 @@
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <h5 class="mb-0">
                     {% if selected_category %}{{ selected_category.name }}{% else %}Tất cả sản phẩm{% endif %}
-                    <span class="text-muted small fw-normal">({{ products|length }} sản phẩm)</span>
+                    <span class="text-muted small fw-normal">({{ page_obj.paginator.count }} sản phẩm)</span>
                 </h5>
             </div>
             <div class="row g-3">
@@ -135,6 +135,7 @@
                 </div>
                 {% endfor %}
             </div>
+            {% include 'includes/pagination.html' %}
         </div>
     </div>
 </div>

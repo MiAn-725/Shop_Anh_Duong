@@ -1,3 +1,4 @@
+from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
 
@@ -79,3 +80,56 @@ class ProductVariantCartTests(TestCase):
             reverse('products:product_detail', args=[product.slug]),
         )
         self.assertFalse(CartItem.objects.filter(product=product).exists())
+
+
+class CartShippingAndMergeTests(TestCase):
+    def setUp(self):
+        self.category = Category.objects.create(name='Dây chuyền')
+        self.cheap_product = Product.objects.create(
+            name='Dây chuyền bạc',
+            sku='NECK-CHEAP-001',
+            category=self.category,
+            price=300000,
+        )
+        self.expensive_product = Product.objects.create(
+            name='Dây chuyền vàng',
+            sku='NECK-EXP-001',
+            category=self.category,
+            price=600000,
+        )
+
+    def test_cart_detail_charges_shipping_below_500k_and_free_above(self):
+        self.client.post(
+            reverse('cart:cart_add', args=[self.cheap_product.pk]),
+            {'quantity': 1},
+        )
+        response = self.client.get(reverse('cart:cart_detail'))
+        self.assertEqual(response.context['shipping_fee'], 30000)
+        self.assertEqual(response.context['total_amount'], 330000)
+        self.assertContains(response, '330.000đ')
+
+        self.client.post(
+            reverse('cart:cart_add', args=[self.expensive_product.pk]),
+            {'quantity': 1},
+        )
+        response = self.client.get(reverse('cart:cart_detail'))
+        self.assertEqual(response.context['shipping_fee'], 0)
+        self.assertEqual(response.context['total_amount'], 900000)
+        self.assertContains(response, 'Miễn phí')
+
+    def test_guest_cart_merges_into_user_cart_on_login(self):
+        user = User.objects.create_user(username='shopper', password='strong-password-123')
+        self.client.post(
+            reverse('cart:cart_add', args=[self.cheap_product.pk]),
+            {'quantity': 2},
+        )
+        response = self.client.get(reverse('products:home'))
+        self.assertContains(response, '<span class="cart-badge">2</span>', html=True)
+
+        self.client.post(
+            reverse('accounts:login'),
+            {'username': 'shopper', 'password': 'strong-password-123'},
+        )
+        user_cart = Cart.objects.get(user=user)
+        self.assertEqual(user_cart.total_items, 2)
+        self.assertFalse(Cart.objects.filter(user__isnull=True).exists())

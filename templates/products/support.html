@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+
+{% block title %}Hỗ trợ & Chính sách - Tiệm Vàng Ánh Dương{% endblock %}
+
+{% block content %}
+<div class="breadcrumb-area">
+    <div class="container">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item"><a href="{% url 'products:home' %}">Trang chủ</a></li>
+                <li class="breadcrumb-item active">Hỗ trợ & Chính sách</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<div class="container py-5">
+    <div class="section-title">
+        <h2>Hỗ Trợ Khách Hàng</h2>
+        <p class="text-muted">Thông tin chính sách mua sắm, bảo hành và hướng dẫn chọn size trang sức</p>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-6" id="doi-tra">
+            <div class="card border-0 shadow-sm p-4 h-100">
+                <h5 class="fw-bold mb-3"><i class="bi bi-arrow-repeat text-gold me-2"></i>Chính sách đổi trả 7 ngày</h5>
+                <ul class="text-muted small mb-0 ps-3">
+                    <li class="mb-2">Hỗ trợ đổi size hoặc đổi mẫu trong vòng <strong>7 ngày</strong> kể từ ngày nhận hàng.</li>
+                    <li class="mb-2">Sản phẩm còn nguyên tem kiểm định, chưa qua sử dụng hoặc chỉnh sửa kích thước.</li>
+                    <li>Miễn phí vận chuyển khi đơn hàng phát sinh lỗi từ cửa hàng hoặc giao nhầm mẫu.</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="col-md-6" id="bao-hanh">
+            <div class="card border-0 shadow-sm p-4 h-100">
+                <h5 class="fw-bold mb-3"><i class="bi bi-shield-check text-gold me-2"></i>Bảo hành trang sức</h5>
+                <ul class="text-muted small mb-0 ps-3">
+                    <li class="mb-2">Làm sạch, đánh bóng trang sức <strong>miễn phí trọn đời</strong> tại cửa hàng.</li>
+                    <li class="mb-2">Bảo hành gắn đá, chỉnh khóa miễn phí trong 12 tháng đầu.</li>
+                    <li>Mỗi sản phẩm đều đi kèm phiếu kiểm định chất liệu vàng/bạc minh bạch.</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="col-12" id="chon-size">
+            <div class="card border-0 shadow-sm p-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-rulers text-gold me-2"></i>Hướng dẫn đo size nhẫn</h5>
+                <p class="text-muted small">Dùng một sợi dây hoặc dải giấy quấn nhẹ quanh gốc ngón tay, đánh dấu điểm giao nhau và đo chiều dài bằng thước (mm) để đối chiếu bảng dưới đây:</p>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-sm text-center align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Size nhẫn</th>
+                                <th>8</th><th>10</th><th>12</th><th>14</th><th>16</th><th>18</th><th>20</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <th class="table-light">Chu vi ngón tay (mm)</th>
+                                <td>48</td><td>50</td><td>52</td><td>54</td><td>56</td><td>58</td><td>60</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12" id="faq">
+            <div class="card border-0 shadow-sm p-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-question-circle text-gold me-2"></i>Câu hỏi thường gặp</h5>
+                <div class="mb-3">
+                    <strong class="d-block small">1. Đơn hàng bao nhiêu thì được miễn phí vận chuyển?</strong>
+                    <p class="text-muted small mb-0">Tất cả đơn hàng có giá trị từ 500.000đ trở lên đều được miễn phí vận chuyển toàn quốc.</p>
+                </div>
+                <div class="mb-3">
+                    <strong class="d-block small">2. Tôi có thể hủy đơn hàng sau khi đặt không?</strong>
+                    <p class="text-muted small mb-0">Bạn có thể tự hủy đơn hàng trong mục "Đơn hàng của tôi" khi đơn đang ở trạng thái Chờ xác nhận.</p>
+                </div>
+                <div>
+                    <strong class="d-block small">3. Cửa hàng có hỗ trợ kiểm tra hàng khi nhận không?</strong>
+                    <p class="text-muted small mb-0">Khách hàng được kiểm tra ngoại quan và tem niêm phong trước khi thanh toán với đơn COD.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>.text-gold{color:#c9a84c}</style>
+{% endblock %}

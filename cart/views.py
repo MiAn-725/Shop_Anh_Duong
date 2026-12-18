@@ -1,7 +1,9 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
+from django.db import transaction
 from django.http import JsonResponse
 from inventory.models import Inventory
+from orders.services import FREE_SHIPPING_THRESHOLD, calculate_shipping_fee
 from products.models import Product, ProductVariant
 from .models import Cart, CartItem
 
@@ -18,12 +20,79 @@ def get_or_create_cart(request):
     return cart
 
 
+@transaction.atomic
+def merge_session_cart_to_user(session_key, user):
+    """Gộp giỏ hàng khách vãng lai (theo session_key) vào giỏ của tài khoản khi đăng nhập."""
+    if not session_key or not user or not user.is_authenticated:
+        return
+
+    guest_cart = Cart.objects.filter(session_key=session_key, user__isnull=True).first()
+    if not guest_cart:
+        return
+
+    guest_items = list(guest_cart.items.select_related('product', 'variant').all())
+    if not guest_items:
+        guest_cart.delete()
+        return
+
+    user_cart, _ = Cart.objects.get_or_create(user=user)
+    for guest_item in guest_items:
+        product = guest_item.product
+        variant = guest_item.variant
+        if product.status != 'active':
+            continue
+
+        has_variants = product.variants.exists()
+        if has_variants and (variant is None or variant.product_id != product.pk or not variant.is_active):
+            continue
+        if not has_variants and variant is not None:
+            continue
+
+        existing = CartItem.objects.filter(
+            cart=user_cart, product=product, variant=variant
+        ).first()
+        desired_qty = guest_item.quantity + (existing.quantity if existing else 0)
+
+        if variant:
+            max_qty = variant.stock_quantity
+        else:
+            inventory = Inventory.objects.filter(product=product).first()
+            max_qty = inventory.quantity if inventory else None
+
+        if max_qty is not None:
+            if max_qty <= 0:
+                continue
+            desired_qty = min(desired_qty, max_qty)
+
+        if existing:
+            existing.quantity = desired_qty
+            existing.save(update_fields=['quantity'])
+        else:
+            CartItem.objects.create(
+                cart=user_cart,
+                product=product,
+                variant=variant,
+                quantity=desired_qty,
+            )
+
+    guest_cart.delete()
+
+
 def cart_detail(request):
     cart = get_or_create_cart(request)
-    items = cart.items.select_related('product', 'variant').all()
+    items = cart.items.select_related('product', 'variant').prefetch_related('product__images').all()
+    subtotal = cart.total_price
+    shipping_fee = calculate_shipping_fee(subtotal)
+    total_amount = subtotal + shipping_fee
+    remaining_for_free_shipping = max(0, FREE_SHIPPING_THRESHOLD - subtotal)
     return render(request, 'cart/cart_detail.html', {
         'cart': cart,
         'items': items,
+        'subtotal': subtotal,
+        'shipping_fee': shipping_fee,
+        'total_amount': total_amount,
+        'free_shipping_threshold': FREE_SHIPPING_THRESHOLD,
+        'remaining_for_free_shipping': remaining_for_free_shipping,
     })
 
 

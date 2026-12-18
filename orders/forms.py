@@ -24,6 +24,14 @@ class OrderPlacementForm(forms.Form):
         label='Ghi chú đơn hàng',
         widget=forms.Textarea(attrs={'rows': 2}),
     )
+    coupon_code = forms.CharField(
+        required=False,
+        max_length=50,
+        label='Mã giảm giá',
+    )
+
+    def clean_coupon_code(self):
+        return self.cleaned_data.get('coupon_code', '').strip().upper()
 
     def clean_recipient_name(self):
         name = self.cleaned_data['recipient_name'].strip()

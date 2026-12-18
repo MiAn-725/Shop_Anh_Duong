@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load price_filters %}
 
 {% block title %}Thanh toán - Ánh Dương{% endblock %}
 
@@ -11,23 +12,45 @@
             <!-- Thông tin giao hàng -->
             <div class="col-lg-7">
                 <div class="card border-0 shadow-sm p-4 mb-4">
-                    <h5 class="mb-3 fw-bold">Thông tin giao hàng</h5>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="mb-0 fw-bold">Thông tin giao hàng</h5>
+                        <a href="{% url 'accounts:address_list' %}" class="small text-gold text-decoration-none">
+                            <i class="bi bi-geo-alt me-1"></i>Quản lý sổ địa chỉ
+                        </a>
+                    </div>
+                    {% if addresses %}
+                    <div class="mb-3">
+                        <label class="form-label small fw-600">Chọn nhanh địa chỉ đã lưu</label>
+                        <select id="savedAddressSelect" class="form-select form-select-sm" onchange="applySavedAddress(this)">
+                            <option value="">-- Chọn địa chỉ --</option>
+                            {% for addr in addresses %}
+                            <option value="{{ addr.id }}"
+                                data-name="{{ addr.full_name }}"
+                                data-phone="{{ addr.phone }}"
+                                data-address="{{ addr.street }}, {{ addr.ward }}, {{ addr.district }}, {{ addr.province }}"
+                                {% if default_address and addr.id == default_address.id and not form.is_bound %}selected{% endif %}>
+                                {{ addr.full_name }} ({{ addr.phone }}) - {{ addr.street }}, {{ addr.district }}, {{ addr.province }}{% if addr.is_default %} [Mặc định]{% endif %}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% endif %}
                     <div class="row g-3">
                         <div class="col-12">
                             <label class="form-label small fw-600">Người nhận <span class="text-danger">*</span></label>
-                            <input type="text" name="recipient_name" class="form-control" maxlength="100" required
+                            <input type="text" id="id_recipient_name" name="recipient_name" class="form-control" maxlength="100" required
                                 value="{{ form.recipient_name.value|default_if_none:'' }}">
                             {% for error in form.recipient_name.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
                         </div>
                         <div class="col-12">
                             <label class="form-label small fw-600">Số điện thoại <span class="text-danger">*</span></label>
-                            <input type="tel" name="recipient_phone" class="form-control" maxlength="15" required
+                            <input type="tel" id="id_recipient_phone" name="recipient_phone" class="form-control" maxlength="15" required
                                 value="{{ form.recipient_phone.value|default_if_none:'' }}">
                             {% for error in form.recipient_phone.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
                         </div>
                         <div class="col-12">
                             <label class="form-label small fw-600">Địa chỉ giao hàng <span class="text-danger">*</span></label>
-                            <textarea name="shipping_address" class="form-control" rows="3" maxlength="500" required
+                            <textarea id="id_shipping_address" name="shipping_address" class="form-control" rows="3" maxlength="500" required
                                 placeholder="Số nhà, tên đường, Phường/Xã, Quận/Huyện, Tỉnh/TP">{{ form.shipping_address.value|default_if_none:'' }}</textarea>
                             {% for error in form.shipping_address.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
                         </div>
@@ -44,7 +67,7 @@
                     <div class="d-flex flex-column gap-2">
                         <label class="payment-option border rounded-3 p-3 d-flex align-items-center gap-3 cursor-pointer">
                             <input type="radio" name="payment_method" value="cod"
-                                {% if form.payment_method.value == 'cod' %}checked{% endif %} class="form-check-input mt-0">
+                                {% if form.payment_method.value == 'cod' or not form.payment_method.value %}checked{% endif %} class="form-check-input mt-0">
                             <i class="bi bi-cash-coin fs-4 text-success"></i>
                             <div>
                                 <strong class="d-block">Thanh toán khi nhận hàng (COD)</strong>
@@ -75,21 +98,54 @@
                             <span class="badge bg-secondary">{{ item.quantity }}</span>
                             <span class="small">{{ item.product.name }}{% if item.variant %} (Size {{ item.variant.size }}){% endif %}</span>
                         </div>
-                        <span class="small fw-600">{{ item.subtotal|floatformat:0 }}đ</span>
+                        <span class="small fw-600">{{ item.subtotal|vnd }}đ</span>
                     </div>
                     {% endfor %}
-                    <div class="d-flex justify-content-between mt-3 mb-1">
+
+                    <!-- Mã giảm giá -->
+                    <div class="mt-3 mb-3">
+                        <label class="form-label small fw-600" for="couponInput">Mã giảm giá</label>
+                        <div class="input-group input-group-sm">
+                            <input type="text" id="couponInput" name="coupon_code" class="form-control text-uppercase"
+                                placeholder="Nhập mã ưu đãi (nếu có)"
+                                value="{{ form.coupon_code.value|default:coupon_code|default_if_none:'' }}">
+                            <button type="button" class="btn btn-outline-secondary" onclick="previewCoupon()">Áp dụng</button>
+                        </div>
+                        {% if applied_coupon %}
+                        <div class="text-success small mt-1">
+                            <i class="bi bi-tag-fill me-1"></i>Đã áp dụng mã <strong>{{ applied_coupon.code }}</strong> (-{{ discount_amount|vnd }}đ)
+                        </div>
+                        {% endif %}
+                        {% if coupon_error %}
+                        <div class="text-danger small mt-1">{{ coupon_error }}</div>
+                        {% endif %}
+                        {% for error in form.coupon_code.errors %}
+                        <div class="text-danger small mt-1">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="d-flex justify-content-between mt-2 mb-1">
                         <span class="text-muted">Tạm tính</span>
-                        <span>{{ subtotal|floatformat:0 }}đ</span>
+                        <span>{{ subtotal|vnd }}đ</span>
                     </div>
                     <div class="d-flex justify-content-between mb-1">
                         <span class="text-muted">Phí vận chuyển</span>
-                        <span>{{ shipping_fee|floatformat:0 }}đ</span>
+                        {% if shipping_fee == 0 %}
+                            <span class="text-success fw-600">Miễn phí</span>
+                        {% else %}
+                            <span>{{ shipping_fee|vnd }}đ</span>
+                        {% endif %}
                     </div>
+                    {% if discount_amount > 0 %}
+                    <div class="d-flex justify-content-between mb-1 text-success">
+                        <span>Giảm giá{% if applied_coupon %} ({{ applied_coupon.code }}){% endif %}</span>
+                        <span>-{{ discount_amount|vnd }}đ</span>
+                    </div>
+                    {% endif %}
                     <hr>
                     <div class="d-flex justify-content-between mb-4">
                         <strong>Tổng cộng</strong>
-                        <strong class="price-sale fs-5">{{ total_amount|floatformat:0 }}đ</strong>
+                        <strong class="price-sale fs-5">{{ total_amount|vnd }}đ</strong>
                     </div>
                     <button type="submit" class="btn btn-gold w-100 py-2 fs-6">
                         <i class="bi bi-check-circle me-2"></i>Đặt hàng ngay
@@ -107,4 +163,27 @@
     .payment-option { cursor: pointer; transition: border-color 0.2s; }
     .payment-option:has(input:checked) { border-color: #c9a84c !important; background: #fffdf0; }
 </style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function previewCoupon() {
+    const code = document.getElementById('couponInput').value.trim();
+    const url = new URL(window.location.href);
+    if (code) {
+        url.searchParams.set('coupon', code);
+    } else {
+        url.searchParams.delete('coupon');
+    }
+    window.location.href = url.toString();
+}
+
+function applySavedAddress(selectEl) {
+    const opt = selectEl.options[selectEl.selectedIndex];
+    if (!opt || !opt.value) return;
+    document.getElementById('id_recipient_name').value = opt.dataset.name || '';
+    document.getElementById('id_recipient_phone').value = opt.dataset.phone || '';
+    document.getElementById('id_shipping_address').value = opt.dataset.address || '';
+}
+</script>
 {% endblock %}

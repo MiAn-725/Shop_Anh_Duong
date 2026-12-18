@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+
+{% block title %}Sổ địa chỉ - Ánh Dương{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3 class="mb-0"><i class="bi bi-geo-alt me-2 text-gold"></i>Sổ địa chỉ giao hàng</h3>
+        <a href="{% url 'accounts:profile' %}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i>Về hồ sơ
+        </a>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            {% if addresses %}
+                <div class="d-flex flex-column gap-3">
+                    {% for addr in addresses %}
+                    <div class="card border-0 shadow-sm p-4">
+                        <div class="d-flex justify-content-between align-items-start gap-2">
+                            <div>
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <strong>{{ addr.full_name }}</strong>
+                                    <span class="text-muted small">| {{ addr.phone }}</span>
+                                    {% if addr.is_default %}
+                                    <span class="badge bg-warning text-dark">Mặc định</span>
+                                    {% endif %}
+                                </div>
+                                <p class="text-muted small mb-0">
+                                    {{ addr.street }}, {{ addr.ward }}, {{ addr.district }}, {{ addr.province }}
+                                </p>
+                            </div>
+                            <div class="d-flex gap-2 flex-shrink-0">
+                                {% if not addr.is_default %}
+                                <form action="{% url 'accounts:address_set_default' addr.id %}" method="post">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-outline-gold btn-sm">Đặt mặc định</button>
+                                </form>
+                                {% endif %}
+                                <form action="{% url 'accounts:address_delete' addr.id %}" method="post"
+                                    onsubmit="return confirm('Xóa địa chỉ này?');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="card border-0 shadow-sm p-5 text-center text-muted">
+                    <i class="bi bi-geo-alt display-4 opacity-25 mb-2"></i>
+                    <p class="mb-0">Bạn chưa lưu địa chỉ giao hàng nào.</p>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm p-4">
+                <h5 class="fw-bold mb-3">Thêm địa chỉ mới</h5>
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="row g-3">
+                        {% for field in form %}
+                        <div class="col-12">
+                            {% if field.name == 'is_default' %}
+                            <div class="form-check">
+                                {{ field }}
+                                <label class="form-check-label small" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            </div>
+                            {% else %}
+                            <label class="form-label small fw-600" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {{ field }}
+                            {% endif %}
+                            {% if field.errors %}
+                            <div class="text-danger small mt-1">{{ field.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <button type="submit" class="btn btn-gold w-100 mt-3">
+                        <i class="bi bi-plus-circle me-1"></i>Lưu địa chỉ
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>.text-gold{color:#c9a84c}.fw-600{font-weight:600}</style>
+{% endblock %}

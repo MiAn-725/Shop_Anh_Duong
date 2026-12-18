@@ -1,9 +1,6 @@
 from django.contrib import admin
-from django.db.models import F
-from django.utils import timezone
-from inventory.models import Inventory
-from products.models import ProductVariant
 from .models import Order, OrderItem
+from .services import restore_order_stock
 
 
 class OrderItemInline(admin.TabularInline):
@@ -23,35 +20,16 @@ class OrderAdmin(admin.ModelAdmin):
     ordering = ['-created_at']
 
     def save_model(self, request, obj, form, change):
-        was_cancelled = False
-        items_to_restore = []
-        inventory_items_to_restore = []
+        should_restore = False
+        old_order = None
         if change:
             old_order = Order.objects.get(pk=obj.pk)
-            was_cancelled = old_order.status == 'cancelled'
-            if obj.status == 'cancelled' and not was_cancelled:
-                items_to_restore = list(
-                    old_order.items.filter(variant__isnull=False).values_list('variant_id', 'quantity')
-                )
-                inventory_items_to_restore = list(
-                    old_order.items.filter(
-                        variant__isnull=True,
-                        product__isnull=False,
-                    ).values_list('product_id', 'quantity')
-                )
+            should_restore = obj.status == 'cancelled' and old_order.status != 'cancelled'
 
         super().save_model(request, obj, form, change)
 
-        for variant_id, quantity in items_to_restore:
-            ProductVariant.objects.filter(pk=variant_id).update(
-                stock_quantity=F('stock_quantity') + quantity
-            )
-
-        for product_id, quantity in inventory_items_to_restore:
-            Inventory.objects.filter(product_id=product_id).update(
-                quantity=F('quantity') + quantity,
-                updated_at=timezone.now(),
-            )
+        if should_restore and old_order is not None:
+            restore_order_stock(old_order)
 
     def get_readonly_fields(self, request, obj=None):
         readonly_fields = list(super().get_readonly_fields(request, obj))

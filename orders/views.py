@@ -1,14 +1,25 @@
-from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib.auth.decorators import login_required
+from decimal import Decimal
+import random
+import string
+
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.db import transaction
+from django.db.models import F
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
+
 from cart.views import get_or_create_cart
 from inventory.models import Inventory
 from products.models import ProductVariant
+from promotions.models import Coupon
 from .forms import OrderPlacementForm
 from .models import Order, OrderItem
-import random
-import string
+from .services import (
+    calculate_shipping_fee,
+    evaluate_coupon,
+    restore_order_stock,
+)
 
 
 def generate_order_code():
@@ -45,8 +56,16 @@ def _validate_cart_items(items, locked_variants=None, locked_inventories=None):
     return None
 
 
-def _checkout_context(request, items, form):
-    addresses = request.user.addresses.all()
+def _checkout_context(
+    request,
+    items,
+    form,
+    coupon_code='',
+    discount_amount=Decimal('0'),
+    coupon_error=None,
+    applied_coupon=None,
+):
+    addresses = request.user.addresses.all().order_by('-is_default', '-created_at')
     default_address = addresses.filter(is_default=True).first() or addresses.first()
     if default_address and not form.is_bound:
         form = OrderPlacementForm(initial={
@@ -57,6 +76,7 @@ def _checkout_context(request, items, form):
                 f'{default_address.district}, {default_address.province}'
             ),
             'payment_method': 'cod',
+            'coupon_code': coupon_code,
         })
     elif not form.is_bound:
         form = OrderPlacementForm(initial={
@@ -64,18 +84,26 @@ def _checkout_context(request, items, form):
             'recipient_phone': getattr(
                 getattr(request.user, 'profile', None), 'phone', ''
             ) or '',
+            'coupon_code': coupon_code,
         })
 
     cart = get_or_create_cart(request)
+    subtotal = sum(item.subtotal for item in items)
+    shipping_fee = calculate_shipping_fee(subtotal)
+    total_amount = max(Decimal('0'), subtotal - discount_amount) + shipping_fee
     return {
         'cart': cart,
         'items': items,
         'addresses': addresses,
         'default_address': default_address,
         'form': form,
-        'subtotal': cart.total_price,
-        'shipping_fee': 30000,
-        'total_amount': cart.total_price + 30000,
+        'subtotal': subtotal,
+        'shipping_fee': shipping_fee,
+        'discount_amount': discount_amount,
+        'total_amount': total_amount,
+        'coupon_code': coupon_code,
+        'coupon_error': coupon_error,
+        'applied_coupon': applied_coupon,
     }
 
 
@@ -93,10 +121,26 @@ def checkout(request):
         messages.error(request, validation_error)
         return redirect('cart:cart_detail')
 
+    subtotal = sum(item.subtotal for item in items)
+    coupon_code = request.GET.get('coupon', '').strip().upper()
+    applied_coupon, discount_amount, coupon_error = evaluate_coupon(
+        coupon_code, items, subtotal
+    )
+    if applied_coupon:
+        coupon_code = applied_coupon.code
+
     return render(
         request,
         'orders/checkout.html',
-        _checkout_context(request, items, OrderPlacementForm()),
+        _checkout_context(
+            request,
+            items,
+            OrderPlacementForm(),
+            coupon_code=coupon_code,
+            discount_amount=discount_amount,
+            coupon_error=coupon_error,
+            applied_coupon=applied_coupon,
+        ),
     )
 
 
@@ -149,8 +193,27 @@ def place_order(request):
     order_data = form.cleaned_data
 
     subtotal = sum(item.subtotal for item in items)
-    shipping_fee = 30000  # Phí ship cố định 30k (có thể tính động sau)
-    total_amount = subtotal + shipping_fee
+    coupon_code = order_data.get('coupon_code', '')
+    coupon, discount_amount, coupon_error = evaluate_coupon(
+        coupon_code, items, subtotal, lock_for_update=True
+    )
+    if coupon_error:
+        form.add_error('coupon_code', coupon_error)
+        return render(
+            request,
+            'orders/checkout.html',
+            _checkout_context(
+                request,
+                items,
+                form,
+                coupon_code=coupon_code,
+                coupon_error=coupon_error,
+            ),
+            status=400,
+        )
+
+    shipping_fee = calculate_shipping_fee(subtotal)
+    total_amount = max(Decimal('0'), subtotal - discount_amount) + shipping_fee
 
     # Tạo đơn hàng
     order = Order.objects.create(
@@ -162,9 +225,13 @@ def place_order(request):
         payment_method=order_data['payment_method'],
         subtotal=subtotal,
         shipping_fee=shipping_fee,
+        discount_amount=discount_amount,
         total_amount=total_amount,
+        coupon_code=coupon.code if coupon else '',
         note=order_data['note'],
     )
+    if coupon:
+        Coupon.objects.filter(pk=coupon.pk).update(used_count=F('used_count') + 1)
 
     # Tạo chi tiết đơn hàng
     for item in items:
@@ -207,3 +274,23 @@ def order_detail(request, order_code):
     order = get_object_or_404(Order, order_code=order_code, user=request.user)
     items = order.items.select_related('product').all()
     return render(request, 'orders/order_detail.html', {'order': order, 'items': items})
+
+
+@login_required
+@require_POST
+@transaction.atomic
+def cancel_order(request, order_code):
+    order = get_object_or_404(
+        Order.objects.select_for_update(),
+        order_code=order_code,
+        user=request.user,
+    )
+    if order.status != 'pending':
+        messages.error(request, 'Chỉ có thể hủy đơn hàng đang ở trạng thái chờ xác nhận.')
+        return redirect('orders:order_detail', order_code=order.order_code)
+
+    order.status = 'cancelled'
+    order.save(update_fields=['status', 'updated_at'])
+    restore_order_stock(order)
+    messages.success(request, f'Đã hủy đơn hàng #{order.order_code}.')
+    return redirect('orders:order_detail', order_code=order.order_code)

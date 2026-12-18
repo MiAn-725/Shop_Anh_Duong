@@ -1,14 +1,26 @@
 {% extends 'base.html' %}
+{% load price_filters %}
 
 {% block title %}Chi tiết đơn hàng {{ order.order_code }} - Ánh Dương{% endblock %}
 
 {% block content %}
 <div class="container py-5">
-    <div class="d-flex align-items-center gap-3 mb-4">
-        <a href="{% url 'accounts:my_orders' %}" class="btn btn-outline-secondary btn-sm">
-            <i class="bi bi-arrow-left"></i>
-        </a>
-        <h4 class="mb-0">Đơn hàng <span class="text-gold">{{ order.order_code }}</span></h4>
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-4">
+        <div class="d-flex align-items-center gap-3">
+            <a href="{% url 'accounts:my_orders' %}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left"></i>
+            </a>
+            <h4 class="mb-0">Đơn hàng <span class="text-gold">{{ order.order_code }}</span></h4>
+        </div>
+        {% if order.status == 'pending' %}
+        <form action="{% url 'orders:cancel_order' order.order_code %}" method="post"
+            onsubmit="return confirm('Bạn có chắc chắn muốn hủy đơn hàng này?');">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline-danger btn-sm">
+                <i class="bi bi-x-circle me-1"></i>Hủy đơn hàng
+            </button>
+        </form>
+        {% endif %}
     </div>
     <div class="row g-4">
         <div class="col-lg-8">
@@ -22,15 +34,28 @@
                         <p class="text-muted small mb-0">SKU: {{ item.product_sku }}</p>
                     </div>
                     <div class="text-end">
-                        <span class="text-muted small">{{ item.unit_price|floatformat:0 }}đ × {{ item.quantity }}</span><br>
-                        <strong class="price-sale">{{ item.subtotal|floatformat:0 }}đ</strong>
+                        <span class="text-muted small">{{ item.unit_price|vnd }}đ × {{ item.quantity }}</span><br>
+                        <strong class="price-sale">{{ item.subtotal|vnd }}đ</strong>
                     </div>
                 </div>
                 {% endfor %}
-                <div class="d-flex justify-content-between"><span class="text-muted">Tạm tính</span><span>{{ order.subtotal|floatformat:0 }}đ</span></div>
-                <div class="d-flex justify-content-between"><span class="text-muted">Phí vận chuyển</span><span>{{ order.shipping_fee|floatformat:0 }}đ</span></div>
+                <div class="d-flex justify-content-between mb-1"><span class="text-muted">Tạm tính</span><span>{{ order.subtotal|vnd }}đ</span></div>
+                <div class="d-flex justify-content-between mb-1">
+                    <span class="text-muted">Phí vận chuyển</span>
+                    {% if order.shipping_fee == 0 %}
+                        <span class="text-success">Miễn phí</span>
+                    {% else %}
+                        <span>{{ order.shipping_fee|vnd }}đ</span>
+                    {% endif %}
+                </div>
+                {% if order.discount_amount > 0 %}
+                <div class="d-flex justify-content-between mb-1 text-success">
+                    <span>Giảm giá{% if order.coupon_code %} ({{ order.coupon_code }}){% endif %}</span>
+                    <span>-{{ order.discount_amount|vnd }}đ</span>
+                </div>
+                {% endif %}
                 <hr>
-                <div class="d-flex justify-content-between"><strong>Tổng cộng</strong><strong class="price-sale fs-5">{{ order.total_amount|floatformat:0 }}đ</strong></div>
+                <div class="d-flex justify-content-between"><strong>Tổng cộng</strong><strong class="price-sale fs-5">{{ order.total_amount|vnd }}đ</strong></div>
             </div>
         </div>
         <div class="col-lg-4">
@@ -43,10 +68,18 @@
                     <span class="text-muted">Thanh toán</span>
                     <span>{{ order.get_payment_method_display }}</span>
                 </div>
+                <div class="d-flex justify-content-between small mb-1">
+                    <span class="text-muted">Trạng thái thanh toán</span>
+                    <span>{{ order.get_payment_status_display }}</span>
+                </div>
                 <div class="d-flex justify-content-between small">
                     <span class="text-muted">Trạng thái</span>
                     <span>{{ order.get_status_display }}</span>
                 </div>
+                {% if order.note %}
+                <hr>
+                <p class="small text-muted mb-0"><strong>Ghi chú:</strong> {{ order.note }}</p>
+                {% endif %}
             </div>
         </div>
     </div>

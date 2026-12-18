@@ -163,10 +163,44 @@
                     {% endif %}
                 </div>
                 <div class="tab-pane fade" id="reviews">
+                    {% if request.user.is_authenticated %}
+                    <form action="{% url 'products:submit_review' product.slug %}" method="post" class="bg-light p-3 rounded-3 mb-4">
+                        {% csrf_token %}
+                        <h6 class="fw-bold mb-2">{% if user_review %}Cập nhật đánh giá của bạn{% else %}Viết đánh giá của bạn{% endif %}</h6>
+                        <div class="row g-2 align-items-center mb-2">
+                            <div class="col-auto">
+                                <label for="reviewRating" class="form-label small mb-0 fw-600">Số sao:</label>
+                            </div>
+                            <div class="col-auto">
+                                <select name="rating" id="reviewRating" class="form-select form-select-sm" required>
+                                    <option value="5" {% if not user_review or user_review.rating == 5 %}selected{% endif %}>5 sao - Tuyệt vời</option>
+                                    <option value="4" {% if user_review.rating == 4 %}selected{% endif %}>4 sao - Hài lòng</option>
+                                    <option value="3" {% if user_review.rating == 3 %}selected{% endif %}>3 sao - Bình thường</option>
+                                    <option value="2" {% if user_review.rating == 2 %}selected{% endif %}>2 sao - Tạm được</option>
+                                    <option value="1" {% if user_review.rating == 1 %}selected{% endif %}>1 sao - Chưa hài lòng</option>
+                                </select>
+                            </div>
+                        </div>
+                        <textarea name="comment" rows="2" class="form-control mb-2" placeholder="Chia sẻ cảm nhận về sản phẩm...">{{ user_review.comment|default_if_none:'' }}</textarea>
+                        <button type="submit" class="btn btn-gold btn-sm px-3">
+                            {% if user_review %}Cập nhật đánh giá{% else %}Gửi đánh giá{% endif %}
+                        </button>
+                    </form>
+                    {% else %}
+                    <p class="small text-muted mb-4">
+                        Vui lòng <a href="{% url 'accounts:login' %}?next={{ request.path }}#reviews" class="text-gold fw-600">đăng nhập</a> để gửi đánh giá sản phẩm.
+                    </p>
+                    {% endif %}
+
                     {% for review in reviews %}
                     <div class="border-bottom pb-3 mb-3">
-                        <div class="d-flex justify-content-between">
-                            <strong>{{ review.user.get_full_name|default:review.user.username }}</strong>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>{{ review.user.get_full_name|default:review.user.username }}</strong>
+                                {% if review.is_verified_purchase %}
+                                <span class="badge bg-success-subtle text-success ms-1">Đã mua hàng</span>
+                                {% endif %}
+                            </div>
                             <span class="text-muted small">{{ review.created_at|date:"d/m/Y" }}</span>
                         </div>
                         <div class="text-warning small">
@@ -244,6 +278,13 @@ function changeQty(delta) {
     const input = document.getElementById('qty');
     const val = parseInt(input.value) + delta;
     if (val >= 1 && val <= 99) input.value = val;
+}
+
+if (window.location.hash === '#reviews') {
+    const reviewTab = document.querySelector('#productTabs a[href="#reviews"]');
+    if (reviewTab) {
+        bootstrap.Tab.getOrCreateInstance(reviewTab).show();
+    }
 }
 </script>
 {% endblock %}

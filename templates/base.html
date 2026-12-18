@@ -297,10 +297,8 @@
                 <li class="nav-item me-2">
                     <a class="nav-link position-relative" href="{% url 'cart:cart_detail' %}">
                         <i class="bi bi-bag fs-5"></i>
-                        {% if request.user.is_authenticated %}
-                            {% with request.user.cart.total_items as count %}
-                                {% if count %}<span class="cart-badge">{{ count }}</span>{% endif %}
-                            {% endwith %}
+                        {% if cart_item_count %}
+                            <span class="cart-badge">{{ cart_item_count }}</span>
                         {% endif %}
                     </a>
                 </li>
@@ -361,18 +359,18 @@
             </div>
             <div class="col-lg-2 col-6 mb-4">
                 <h5>Sản phẩm</h5>
-                <a href="#">Nhẫn</a>
-                <a href="#">Dây chuyền</a>
-                <a href="#">Vòng tay</a>
-                <a href="#">Bông tai</a>
-                <a href="#">Lắc chân</a>
+                {% for cat in footer_categories %}
+                <a href="{% url 'products:category_detail' cat.slug %}">{{ cat.name }}</a>
+                {% empty %}
+                <a href="{% url 'products:product_list' %}">Tất cả sản phẩm</a>
+                {% endfor %}
             </div>
             <div class="col-lg-3 col-6 mb-4">
                 <h5>Hỗ trợ</h5>
-                <a href="#">Chính sách đổi trả</a>
-                <a href="#">Bảo hành trang sức</a>
-                <a href="#">Hướng dẫn chọn size</a>
-                <a href="#">Câu hỏi thường gặp</a>
+                <a href="{% url 'products:support' %}#doi-tra">Chính sách đổi trả</a>
+                <a href="{% url 'products:support' %}#bao-hanh">Bảo hành trang sức</a>
+                <a href="{% url 'products:support' %}#chon-size">Hướng dẫn chọn size</a>
+                <a href="{% url 'products:support' %}#faq">Câu hỏi thường gặp</a>
             </div>
             <div class="col-lg-3 mb-4">
                 <h5>Liên hệ</h5>

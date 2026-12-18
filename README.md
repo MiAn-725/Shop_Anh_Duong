@@ -55,7 +55,8 @@ The checked-in `media/` directory contains project images and is intentionally n
 - Products with variants use each active `ProductVariant`'s stock quantity.
 - Products without variants use an `Inventory` record when one exists. Existing products without an inventory record are treated as legacy, untracked stock so they remain available; no stock quantities are invented or migrated. Create an inventory record in Django admin to start tracking a non-variant product.
 - Checkout validates recipient name, Vietnamese phone number, address, and payment method. COD and manual bank transfer are available; MoMo/VNPay payment gateways are not integrated.
-- Coupon models are present, but coupons are not yet applied during checkout.
+- Shipping is 30,000 VND for orders below 500,000 VND and free for orders from 500,000 VND.
+- Coupons are validated and applied during checkout (including minimum order, usage limits, and product/category restrictions).
 - Inventory records are for non-variant products; manage variant quantities in the product/variant admin.
 
 ## Push to GitHub
